@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Отчёты и статистика{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Статистика работы сервисного центра</h2>
+  <div class="grid-2" style="margin-bottom: 20px;">
+    <div class="stat-box">
+      <div class="stat-num">{{ completed_count }}</div>
+      <div>Выполнено заявок</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">{{ avg_hours if avg_hours is not none else '0' }} ч.</div>
+      <div>Среднее время выполнения</div>
+    </div>
+  </div>
+
+  <h3>Статистика по типам неисправностей</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Тип неисправности</th>
+        <th>Количество заявок</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in by_fault %}
+      <tr>
+        <td>{{ row.fault_type }}</td>
+        <td>{{ row.request_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

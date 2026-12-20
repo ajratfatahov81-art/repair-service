@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Список заявок{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Заявки на ремонт</h2>
+  <form method="get" class="filter-bar">
+    <div>
+      <label>Поиск (номер, модель, клиент)</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Например: REQ-1001 или Bosch">
+    </div>
+    <div>
+      <label>Статус</label>
+      <select name="status">
+        <option value="">Все статусы</option>
+        {% for st in statuses %}
+          <option value="{{ st.code }}" {% if status_filter == st.code %}selected{% endif %}>{{ st.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label><input type="checkbox" name="overdue" value="1" {% if only_overdue %}checked{% endif %}> Только просроченные</label>
+    </div>
+    <div>
+      <button type="submit" class="btn">Найти</button>
+      <a href="{{ url_for('requests_list') }}" class="btn btn-secondary">Сброс</a>
+    </div>
+  </form>
+
+  {% if rows %}
+    <table>
+      <thead>
+        <tr>
+          <th>Номер</th>
+          <th>Оборудование</th>
+          <th>Клиент</th>
+          <th>Мастер</th>
+          <th>Статус</th>
+          <th>Срок</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><strong>{{ r.request_number }}</strong></td>
+          <td>{{ r.equipment_type }} {{ r.model }}</td>
+          <td>{{ r.client_name }}</td>
+          <td>{{ r.master_name or 'Не назначен' }}</td>
+          <td><span class="badge badge-{{ r.status_code }}">{{ r.status_name }}</span></td>
+          <td>
+            {% if r.due_at %}
+              <span class="{% if r.due_at < now and r.status_code != 'ready' %}overdue{% endif %}">{{ r.due_at }}</span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td><a href="{{ url_for('request_detail', req_id=r.id) }}" class="btn btn-sm">Открыть</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Заявок по заданным условиям не найдено.</p>
+  {% endif %}
+</div>
+{% endblock %}

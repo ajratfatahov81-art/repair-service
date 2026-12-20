@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Учёт заявок на ремонт{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a href="{{ url_for('requests_list') }}" class="brand">Сервисный центр</a>
+      {% if user %}
+        <a href="{{ url_for('requests_list') }}">Заявки</a>
+        {% if user.role in ['client', 'operator'] %}
+          <a href="{{ url_for('request_new') }}">+ Новая заявка</a>
+        {% endif %}
+        <a href="{{ url_for('notifications_list') }}">
+          Уведомления{% if unread_count > 0 %} ({{ unread_count }}){% endif %}
+        </a>
+        {% if user.role in ['operator', 'manager'] %}
+          <a href="{{ url_for('reports') }}">Отчёты</a>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% if user %}
+      <div class="user-info">
+        <span>{{ user.full_name }} ({{ user.role }})</span>
+        <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
+          <button type="submit" class="btn btn-secondary btn-sm">Выйти</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

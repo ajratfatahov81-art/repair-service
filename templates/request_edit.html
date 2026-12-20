@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Редактирование заявки {{ req.request_number }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+  <h2>Редактирование заявки {{ req.request_number }}</h2>
+  <form method="post">
+    {% if user.role in ['client', 'operator'] %}
+      <label>Описание проблемы</label>
+      <textarea name="description" required>{{ req.description }}</textarea>
+    {% endif %}
+
+    {% if user.role == 'operator' %}
+      <label>Приоритет</label>
+      <select name="priority">
+        <option value="low" {% if req.priority == 'low' %}selected{% endif %}>Низкий</option>
+        <option value="normal" {% if req.priority == 'normal' %}selected{% endif %}>Обычный</option>
+        <option value="high" {% if req.priority == 'high' %}selected{% endif %}>Высокий</option>
+      </select>
+
+      <label>Ответственный мастер</label>
+      <select name="master_id">
+        <option value="">-- Не назначен --</option>
+        {% for m in masters %}
+          <option value="{{ m.id }}" {% if req.master_id == m.id %}selected{% endif %}>{{ m.full_name }}</option>
+        {% endfor %}
+      </select>
+    {% endif %}
+
+    {% if user.role == 'master' %}
+      <label>Статус ремонта</label>
+      <select name="status_code">
+        {% for st in statuses %}
+          <option value="{{ st.code }}" {% if req.status_code == st.code %}selected{% endif %}>{{ st.name }}</option>
+        {% endfor %}
+      </select>
+
+      <label>Отчёт о выполненных работах (заполняется при завершении)</label>
+      <textarea name="work_report" placeholder="Укажите, какие работы проведены">{{ req.work_report or '' }}</textarea>
+    {% endif %}
+
+    <button type="submit" class="btn">Сохранить</button>
+    <a href="{{ url_for('request_detail', req_id=req.id) }}" class="btn btn-secondary">Отмена</a>
+  </form>
+</div>
+{% endblock %}

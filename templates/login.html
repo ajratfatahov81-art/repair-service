@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Вход в систему{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 440px; margin: 40px auto;">
+  <h2>Авторизация</h2>
+  <form method="post">
+    <label>Логин</label>
+    <input type="text" name="login" required placeholder="Например: operator1">
+
+    <label>Пароль</label>
+    <input type="password" name="password" required placeholder="••••••••">
+
+    <button type="submit" class="btn" style="width:100%;">Войти</button>
+  </form>
+
+  <div style="margin-top: 20px; font-size: 0.85rem; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+    <strong>Демо-аккаунты (пароль везде <code>12345678</code>):</strong><br>
+    Клиент: <code>client1</code> | Оператор: <code>operator1</code><br>
+    Мастер: <code>master1</code> | Менеджер: <code>manager1</code>
+  </div>
+</div>
+{% endblock %}

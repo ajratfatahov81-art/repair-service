@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Заявка {{ req.request_number }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <h2 style="margin:0;">Заявка {{ req.request_number }} <span class="badge badge-{{ req.status_code }}">{{ req.status_name }}</span></h2>
+    <div>
+      {% if user.role in ['client', 'operator', 'master'] and req.status_code != 'ready' %}
+        <a href="{{ url_for('request_edit', req_id=req.id) }}" class="btn btn-sm">Редактировать / Сменить статус</a>
+      {% endif %}
+      <a href="{{ url_for('requests_list') }}" class="btn btn-secondary btn-sm">К списку</a>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px;">
+    <div>
+      <p><strong>Оборудование:</strong> {{ req.equipment_type }} — {{ req.model_name }}</p>
+      <p><strong>Неисправность:</strong> {{ req.fault_type_name }}</p>
+      <p><strong>Приоритет:</strong> {{ req.priority }}</p>
+      <p><strong>Описание:</strong> {{ req.description }}</p>
+    </div>
+    <div>
+      <p><strong>Клиент:</strong> {{ req.client_name }} ({{ req.client_phone or 'нет тел.' }})</p>
+      <p><strong>Ответственный мастер:</strong> {{ req.master_name or 'Не назначен' }}</p>
+      <p><strong>Создана:</strong> {{ req.created_at }}</p>
+      <p><strong>Плановый срок:</strong> {{ req.due_at or 'Не задан' }}</p>
+      {% if req.completed_at %}
+        <p><strong>Завершена:</strong> {{ req.completed_at }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if req.work_report %}
+    <div style="background:#f0fdf4; padding:12px; border-radius:6px; border:1px solid #bbf7d0; margin-top:12px;">
+      <strong>Отчёт о выполненных работах:</strong> {{ req.work_report }}
+    </div>
+  {% endif %}
+
+  {% if req.status_code == 'ready' %}
+    <div style="margin-top:16px; display:flex; align-items:center; gap:16px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e2e8f0;">
+      <img src="{{ url_for('static', filename='feedback_qr.png') }}" alt="QR-код оценки" style="width:110px; height:110px;">
+      <div>
+        <strong>Оцените качество ремонта!</strong><br>
+        <span style="color:#64748b; font-size:0.9rem;">Отсканируйте QR-код камерой телефона, чтобы перейти к форме оценки обслуживания.</span>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Комментарии мастера</h3>
+    {% if comments %}
+      {% for c in comments %}
+        <div style="border-bottom:1px solid #e2e8f0; padding:8px 0;">
+          <div style="font-size:0.85rem; color:#64748b;"><strong>{{ c.full_name }}</strong> ({{ c.role_name }}) — {{ c.created_at }}</div>
+          <div>{{ c.body }}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:#64748b;">Комментариев пока нет.</p>
+    {% endif %}
+
+    {% if user.role == 'master' and req.status_code != 'ready' %}
+      <form method="post" action="{{ url_for('add_comment', req_id=req.id) }}" style="margin-top:12px;">
+        <label>Новый комментарий</label>
+        <textarea name="body" required placeholder="Опишите ход диагностики или ремонта"></textarea>
+        <label style="font-weight:normal;">
+          <input type="checkbox" name="need_help" value="1"> Нужна помощь менеджера / доп. мастера
+        </label>
+        <button type="submit" class="btn btn-sm">Добавить комментарий</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Заказанные запчасти</h3>
+    {% if parts %}
+      <table>
+        <thead><tr><th>Деталь</th><th>Кол-во</th><th>Дата</th></tr></thead>
+        <tbody>
+          {% for p in parts %}
+            <tr><td>{{ p.name }}</td><td>{{ p.quantity }}</td><td>{{ p.ordered_at }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="color:#64748b;">Запчасти не заказывались.</p>
+    {% endif %}
+
+    {% if user.role == 'master' and req.status_code != 'ready' %}
+      <form method="post" action="{{ url_for('add_part', req_id=req.id) }}" style="margin-top:12px;">
+        <div class="grid-2">
+          <div>
+            <label>Название детали</label>
+            <input type="text" name="name" required placeholder="Насос сливной">
+          </div>
+          <div>
+            <label>Количество</label>
+            <input type="number" name="quantity" value="1" min="1" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-sm">Заказать запчасть</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if user.role == 'manager' or assistants or deadline_history %}
+<div class="grid-2">
+  <div class="card">
+    <h3>Дополнительные мастера</h3>
+    {% if assistants %}
+      <ul>
+        {% for a in assistants %}<li>{{ a.full_name }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p style="color:#64748b;">Дополнительные мастера не привлекались.</p>
+    {% endif %}
+
+    {% if user.role == 'manager' and req.status_code != 'ready' %}
+      <form method="post" action="{{ url_for('add_assistant', req_id=req.id) }}">
+        <label>Привлечь мастера</label>
+        <select name="master_id" required>
+          {% for m in all_masters %}
+            {% if m.id != req.master_id %}
+              <option value="{{ m.id }}">{{ m.full_name }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm">Назначить помощника</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Продление срока выполнения</h3>
+    {% if deadline_history %}
+      {% for d in deadline_history %}
+        <div style="font-size:0.88rem; border-bottom:1px solid #e2e8f0; padding:6px 0;">
+          <strong>{{ d.old_due_at }} → {{ d.new_due_at }}</strong><br>
+          Согласование: {{ d.agreement_note }} ({{ d.manager_name }})
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if user.role == 'manager' and req.status_code != 'ready' %}
+      <form method="post" action="{{ url_for('extend_deadline', req_id=req.id) }}">
+        <label>Новая дата завершения</label>
+        <input type="datetime-local" name="new_due_at" required>
+        <label>Комментарий о согласовании</label>
+        <input type="text" name="agreement_note" required placeholder="Согласовано по телефону с клиентом">
+        <label style="font-weight:normal;">
+          <input type="checkbox" name="client_agreed" value="1" required> Согласие клиента получено
+        </label>
+        <button type="submit" class="btn btn-sm">Продлить срок</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
